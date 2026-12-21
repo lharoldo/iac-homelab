@@ -1,0 +1,105 @@
+# slicer_appimage — instala/atualiza/desinstala um AppImage do GitHub com versões guardadas (rollback),
+# backup da config, perfis do usuário (git) + segredos (vault), plugin (registro de pacotes do Forgejo), atalho e ícone.
+- name: "{{ app_nome }}: dependências"
+  become: true
+  ansible.builtin.apt: { name: "{{ app_deps }}", state: present }
+  when: app_estado == 'presente'
+
+- name: pastas
+  ansible.builtin.file: { path: "{{ item }}", state: directory, mode: "0755" }
+  loop: [ "{{ app_dir_apps }}", "{{ ansible_env.HOME }}/.local/share/applications", "{{ ansible_env.HOME }}/.local/share/icons/apps", "{{ ansible_env.HOME }}/.config/{{ app_config_nome }}-backups" ]
+
+- name: config já existe?
+  ansible.builtin.stat: { path: "{{ app_dir_config }}/user" }
+  register: cfg_existe
+
+- name: backup da config (desinstalar/espelhar)
+  community.general.archive:
+    path: "{{ app_dir_config }}"
+    dest: "{{ ansible_env.HOME }}/.config/{{ app_config_nome }}-backups/{{ app_config_nome }}-{{ ansible_date_time.iso8601_basic_short }}.tar.gz"
+    exclude_path: "{{ app_backup_excluir | map('regex_replace', '^', app_dir_config + '/') | list }}"
+  when: cfg_existe.stat.exists and (app_estado == 'ausente' or app_config_modo == 'espelho')
+
+# ---------- desinstalar ----------
+- name: AppImages desta app
+  ansible.builtin.find: { paths: "{{ app_dir_apps }}", patterns: "{{ app_arquivo }}-*.AppImage" }
+  register: appimages
+- name: desinstalar
+  ansible.builtin.file: { path: "{{ item }}", state: absent }
+  loop: "{{ [app_dir_config, ansible_env.HOME + '/.local/share/applications/' + app_id + '.desktop', ansible_env.HOME + '/.local/share/icons/apps/' + app_id + '.png', app_dir_apps + '/' + app_arquivo + '.AppImage'] + (appimages.files | map(attribute='path') | list) }}"
+  when: app_estado == 'ausente'
+- ansible.builtin.meta: end_host
+  when: app_estado == 'ausente'
+
+# ---------- instalar / atualizar ----------
+- name: release ({{ app_versao }}) no GitHub {{ app_repo }}
+  ansible.builtin.uri:
+    url: "https://api.github.com/repos/{{ app_repo }}/releases/{{ 'latest' if app_versao == 'latest' else 'tags/' + app_tag_prefixo + app_versao }}"
+    headers: { Accept: application/vnd.github+json }
+  register: rel
+  check_mode: false
+
+- name: escolher o AppImage certo
+  ansible.builtin.set_fact:
+    app_versao_real: "{{ rel.json.tag_name | regex_replace('^' + app_tag_prefixo, '') }}"
+    app_url: "{{ rel.json.assets | selectattr('name', 'search', app_asset_inclui) | rejectattr('name', 'search', app_asset_exclui) | selectattr('name', 'search', 'AppImage$') | map(attribute='browser_download_url') | list | first }}"
+- ansible.builtin.debug: { msg: "{{ app_nome }} {{ app_versao_real }} ← {{ app_url }}" }
+
+- name: baixar {{ app_nome }} {{ app_versao_real }}
+  ansible.builtin.get_url: { url: "{{ app_url }}", dest: "{{ app_dir_apps }}/{{ app_arquivo }}-{{ app_versao_real }}.AppImage", mode: "0755", timeout: 900 }
+
+- name: versão ativa hoje
+  ansible.builtin.stat: { path: "{{ app_dir_apps }}/{{ app_arquivo }}.AppImage" }
+  register: link_atual
+
+- name: backup da config ANTES de trocar de versão
+  community.general.archive:
+    path: "{{ app_dir_config }}"
+    dest: "{{ ansible_env.HOME }}/.config/{{ app_config_nome }}-backups/{{ app_config_nome }}-antes-v{{ app_versao_real }}-{{ ansible_date_time.iso8601_basic_short }}.tar.gz"
+    exclude_path: "{{ app_backup_excluir | map('regex_replace', '^', app_dir_config + '/') | list }}"
+  when: cfg_existe.stat.exists and link_atual.stat.exists and (link_atual.stat.lnk_source | default('')) != (app_dir_apps + '/' + app_arquivo + '-' + app_versao_real + '.AppImage')
+
+- name: ativar {{ app_versao_real }} (link)
+  ansible.builtin.file: { src: "{{ app_dir_apps }}/{{ app_arquivo }}-{{ app_versao_real }}.AppImage", dest: "{{ app_dir_apps }}/{{ app_arquivo }}.AppImage", state: link, force: true }
+
+- name: guardar só {{ app_manter_versoes }} versões antigas
+  ansible.builtin.shell: |
+    cd "{{ app_dir_apps }}"; ls -1t {{ app_arquivo }}-*.AppImage | grep -v "{{ app_arquivo }}-{{ app_versao_real }}.AppImage" | tail -n +{{ app_manter_versoes + 1 }} | xargs -r rm -v
+  register: limpeza
+  changed_when: limpeza.stdout | length > 0
+
+- name: ícone oficial (de dentro do AppImage)
+  ansible.builtin.shell: |
+    set -e; t=$(mktemp -d); cd "$t"
+    "{{ app_dir_apps }}/{{ app_arquivo }}.AppImage" --appimage-extract .DirIcon >/dev/null
+    real=$(readlink squashfs-root/.DirIcon); "{{ app_dir_apps }}/{{ app_arquivo }}.AppImage" --appimage-extract "$real" >/dev/null
+    cp -L squashfs-root/.DirIcon "{{ ansible_env.HOME }}/.local/share/icons/apps/{{ app_id }}.png"; rm -rf "$t"
+  args: { creates: "{{ ansible_env.HOME }}/.local/share/icons/apps/{{ app_id }}.png" }
+
+- name: atalho
+  ansible.builtin.template: { src: app.desktop.j2, dest: "{{ ansible_env.HOME }}/.local/share/applications/{{ app_id }}.desktop", mode: "0644" }
+
+# dados/ é opcional: sem a pasta (ou sem o .vault) a role só instala o programa, sem perfis.
+- name: perfis e preferências do usuário (dados/{{ app_id }}/config)
+  ansible.builtin.copy: { src: "{{ app_dados }}/", dest: "{{ app_dir_config }}/", mode: preserve }
+  when: (app_dados is directory) and ((not cfg_existe.stat.exists) or app_config_modo == 'espelho')
+
+- name: segredos (vault)
+  ansible.builtin.copy: { src: "{{ app_dados }}/{{ item }}.vault", dest: "{{ app_dir_config }}/{{ item }}", mode: "0600", decrypt: true }
+  loop: "{{ app_segredos }}"
+  when: ((app_dados + '/' + item + '.vault') is file) and ((not cfg_existe.stat.exists) or app_config_modo == 'espelho')
+
+- name: tirar cópias .vault que o copy levou
+  ansible.builtin.file: { path: "{{ app_dir_config }}/{{ item }}.vault", state: absent }
+  loop: "{{ app_segredos }}"
+
+- name: plugin instalado?
+  ansible.builtin.stat: { path: "{{ app_dir_config }}/plugins/{{ app_plugin.testa | default('x') }}" }
+  register: plugin_ok
+  when: app_plugin | length > 0
+- name: baixar plugin (pacote do Forgejo, sha256)
+  ansible.builtin.get_url: { url: "{{ app_plugin.url }}", dest: "/tmp/{{ app_id }}-plugins.tar.gz", checksum: "sha256:{{ app_plugin.sha256 }}" }
+  when: app_plugin | length > 0 and not plugin_ok.stat.exists
+- name: instalar plugin
+  ansible.builtin.unarchive: { src: "/tmp/{{ app_id }}-plugins.tar.gz", dest: "{{ app_dir_config }}/", remote_src: true }
+  when: app_plugin | length > 0 and not plugin_ok.stat.exists

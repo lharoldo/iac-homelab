@@ -1,0 +1,24 @@
+# Pipeline 1 — "olá": prova que o runner funciona e mostra as versões do Terraform e do OpenTofu lado a lado.
+# Conceitos: on (gatilhos), jobs, runs-on (label do runner), steps, uses (ações prontas), matrix (mesmo job 2x).
+name: 01 - ola terraform x tofu
+on:
+  push:
+  workflow_dispatch:   # botão "rodar" na aba Actions
+jobs:
+  versoes:
+    runs-on: docker
+    strategy:
+      matrix:
+        ferramenta: [terraform, tofu]
+    steps:
+      - uses: actions/checkout@v4
+      - name: instalar terraform
+        if: matrix.ferramenta == 'terraform'
+        uses: hashicorp/setup-terraform@v3
+        with: { terraform_wrapper: false }
+      - name: instalar opentofu
+        if: matrix.ferramenta == 'tofu'
+        uses: opentofu/setup-opentofu@v1
+        with: { tofu_wrapper: false }
+      - name: versão
+        run: ${{ matrix.ferramenta }} version

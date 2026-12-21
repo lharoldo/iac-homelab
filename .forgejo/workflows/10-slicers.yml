@@ -1,0 +1,50 @@
+# Pipeline "slicers" — aplica o role genérico slicer_appimage (OrcaSlicer, Bambu Studio...) nos desktops.
+# Disparo manual (aba Actions → "10 - Slicers (Orca/Bambu) nos desktops" → Run workflow), com opções.
+# Segredos (Settings → Actions → Secrets):
+#   SSH_KEY_ANSIBLE  chave privada que o CI usa para entrar nos desktops
+#   VAULT_PASS       senha do ansible-vault
+#   INVENTARIO       conteúdo do ansible/inventario.yml (o inventário real não vai para o git)
+name: 10 - Slicers (Orca/Bambu) nos desktops
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "programa: orcaslicer | bambustudio (arquivo em ansible/apps/)"
+        default: orcaslicer
+      versao:
+        description: "versão (latest = a mais nova do GitHub, ou ex.: 2.4.1 / 02.08.02.61)"
+        default: latest
+      acao:
+        description: "presente = instalar/atualizar · ausente = desinstalar (config vai p/ backup)"
+        default: presente
+      maquinas:
+        description: "quais desktops (grupo/nome do inventário)"
+        default: desktops
+jobs:
+  ansible:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - name: instalar Ansible (core 2.19+) e coleções
+        # a imagem padrão do runner (node) não tem pip: instala python3-venv e cria um venv com o Ansible.
+        # (evolução: imagem própria do runner já com Ansible — fica mais rápido)
+        run: |
+          apt-get update -qq && apt-get install -y -qq python3-venv >/dev/null
+          python3 -m venv /opt/ansible && /opt/ansible/bin/pip install -q "ansible-core>=2.19,<2.20"
+          echo "/opt/ansible/bin" >> "$GITHUB_PATH"
+          cd ansible && /opt/ansible/bin/ansible-galaxy collection install -r requirements.yml
+      - name: chave SSH e senha do vault (dos segredos)
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY_ANSIBLE }}
+          VAULT: ${{ secrets.VAULT_PASS }}
+          INVENTARIO: ${{ secrets.INVENTARIO }}
+        run: |
+          mkdir -p ~/.ssh ~/.config && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s' "$VAULT" > ~/.config/ansible-vault-iac && chmod 600 ~/.config/ansible-vault-iac
+          printf '%s\n' "$INVENTARIO" > ansible/inventario.yml
+      - name: aplicar ${{ inputs.app }} (versão=${{ inputs.versao }}, ação=${{ inputs.acao }}, máquinas=${{ inputs.maquinas }})
+        working-directory: ansible
+        run: |
+          ansible-playbook "${{ inputs.app }}.yml" --limit "${{ inputs.maquinas }}" \
+            -e app_versao="${{ inputs.versao }}" -e app_estado="${{ inputs.acao }}"

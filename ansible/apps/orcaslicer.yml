@@ -1,0 +1,16 @@
+# OrcaSlicer — o que muda em relação ao role genérico slicer_appimage.
+app_id: OrcaSlicer                 # nome do atalho (.desktop) e dos dados (dados/OrcaSlicer)
+app_nome: OrcaSlicer
+app_repo: OrcaSlicer/OrcaSlicer
+app_tag_prefixo: "v"
+app_asset_inclui: "Ubuntu2404"
+app_asset_exclui: "aarch64|arm64"
+app_arquivo: OrcaSlicer            # ~/Apps/OrcaSlicer-X.Y.Z.AppImage + link OrcaSlicer.AppImage
+app_config_nome: OrcaSlicer        # ~/.config/OrcaSlicer
+app_wmclass: orca-slicer
+app_deps: [ libfuse2t64, libglu1-mesa, libwebkit2gtk-4.1-0, libgstreamer-plugins-base1.0-0 ]
+app_segredos: [ BambuNetworkEngine.conf ]   # o login (token) NÃO migra: fica preso à máquina
+app_plugin:
+  url: "{{ pacotes_url }}/orca-bambu-plugin/01.10.01.01/plugins.tar.gz"
+  sha256: "COLOQUE_AQUI_O_SHA256_DO_SEU_PACOTE"
+  testa: libbambu_networking.so

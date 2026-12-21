@@ -1,0 +1,12 @@
+# Copie para inventario.yml (ignorado pelo git) e troque pelos seus hosts.
+# Senha do sudo de quem precisa: host_vars/<nome>.yml (ansible_become_password, cifrado com ansible-vault).
+desktops:
+  hosts:
+    lab-gpu:               # máquina de laboratório (sudo sem senha)
+      ansible_host: 192.168.1.10
+    notebook1:             # notebook de onde saíram os perfis do slicer
+      ansible_host: 192.168.1.50
+    notebook2:
+      ansible_host: 192.168.1.100
+  vars:
+    ansible_user: usuario

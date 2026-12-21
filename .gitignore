@@ -1,0 +1,32 @@
+# ---- Terraform / OpenTofu ----
+.terraform/
+.terraform.lock.hcl.bak
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ---- segredos ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_ed25519*
+id_rsa*
+
+# ---- Ansible: dados reais ficam fora do git ----
+ansible/inventario.yml
+ansible/host_vars/*.yml
+ansible/group_vars/
+ansible/dados/
+*.retry
+.vault-pass*

@@ -1,0 +1,3 @@
+# Coleções que os playbooks usam:  ansible-galaxy collection install -r requirements.yml
+collections:
+  - name: community.general   # archive (backup da config)

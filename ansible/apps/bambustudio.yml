@@ -1,0 +1,21 @@
+# Bambu Studio — o que muda em relação ao role genérico slicer_appimage.
+app_id: BambuStudio
+app_nome: Bambu Studio
+app_repo: bambulab/BambuStudio
+app_tag_prefixo: "v"
+app_asset_inclui: "ubuntu24\\.04"
+app_asset_exclui: "aarch64|arm64"
+app_arquivo: BambuStudio
+app_config_nome: BambuStudio
+app_wmclass: bambu-studio
+app_env:                            # o Bambu Studio se comporta melhor em X11 e com idioma inglês
+  GDK_BACKEND: x11
+  WEBKIT_DISABLE_COMPOSITING_MODE: "1"
+  LANG: en_US.UTF-8
+  LC_ALL: en_US.UTF-8
+app_deps: [ libfuse2t64, libglu1-mesa, libwebkit2gtk-4.1-0, libgstreamer-plugins-base1.0-0 ]
+app_segredos: [ BambuStudio.conf, BambuNetworkEngine.conf ]   # o .conf guarda o access_code da impressora
+app_plugin:                         # plugin de rede da Bambu, publicado no seu registro de pacotes (+ sha256)
+  url: "{{ pacotes_url }}/bambu-studio-plugin/02.07.01.62/plugins.tar.gz"
+  sha256: "COLOQUE_AQUI_O_SHA256_DO_SEU_PACOTE"
+  testa: libbambu_networking.so

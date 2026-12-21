@@ -1,0 +1,10 @@
+# Gerenciado pelo Ansible (iac-homelab, role slicer_appimage) — mudanças manuais serão sobrescritas.
+[Desktop Entry]
+Type=Application
+Name={{ app_nome }}
+Comment={{ app_nome }} {{ app_versao_real }}
+Exec={% if app_env %}env {% for k, v in app_env.items() %}{{ k }}={{ v }} {% endfor %}{% endif %}{{ app_dir_apps }}/{{ app_arquivo }}.AppImage %F
+Icon={{ ansible_env.HOME }}/.local/share/icons/apps/{{ app_id }}.png
+StartupWMClass={{ app_wmclass }}
+Categories=Graphics;3DGraphics;Engineering;
+MimeType=model/stl;model/3mf;

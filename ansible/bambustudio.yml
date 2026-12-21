@@ -1,0 +1,4 @@
+# Uso: ansible-playbook bambustudio.yml [-e app_versao=X] [-e app_estado=ausente] [-e app_config_modo=espelho]
+- hosts: desktops
+  vars_files: [ apps/bambustudio.yml ]
+  roles: [ slicer_appimage ]

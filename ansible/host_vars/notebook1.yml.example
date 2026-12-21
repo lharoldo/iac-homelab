@@ -1,0 +1,4 @@
+# host_vars/<host>.yml — copie, preencha e CIFRE antes de commitar:
+#   cp host_vars/notebook1.yml.example host_vars/notebook1.yml
+#   ansible-vault encrypt host_vars/notebook1.yml
+ansible_become_password: "TROQUE_PELA_SENHA_DO_SUDO"

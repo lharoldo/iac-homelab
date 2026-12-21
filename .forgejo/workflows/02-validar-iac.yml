@@ -1,0 +1,35 @@
+# Pipeline 2 — valida o código Terraform com as DUAS ferramentas (Terraform e OpenTofu).
+# Não fala com o Proxmox: init sem backend, fmt -check e validate. Roda em push e PR que mexem em terraform/.
+name: 02 - validar IaC (terraform x tofu)
+on:
+  push:
+    paths: [ "terraform/**" ]
+  pull_request:
+    paths: [ "terraform/**" ]
+  workflow_dispatch:
+jobs:
+  validar:
+    runs-on: docker
+    strategy:
+      fail-fast: false
+      matrix:
+        ferramenta: [terraform, tofu]
+        modulo: [terraform/proxmox-lxc]
+    steps:
+      - uses: actions/checkout@v4
+      - name: instalar terraform
+        if: matrix.ferramenta == 'terraform'
+        uses: hashicorp/setup-terraform@v3
+        with: { terraform_wrapper: false }
+      - name: instalar opentofu
+        if: matrix.ferramenta == 'tofu'
+        uses: opentofu/setup-opentofu@v1
+        with: { tofu_wrapper: false }
+      - name: fmt
+        working-directory: ${{ matrix.modulo }}
+        run: ${{ matrix.ferramenta }} fmt -check -diff
+      - name: init (sem backend) + validate
+        working-directory: ${{ matrix.modulo }}
+        run: |
+          ${{ matrix.ferramenta }} init -backend=false -input=false
+          ${{ matrix.ferramenta }} validate

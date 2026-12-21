@@ -1,0 +1,6 @@
+# Copie para terraform.tfvars (fora do git) e ajuste. O token pode vir do .env em vez daqui.
+proxmox_endpoint = "https://192.168.1.10:8006/"
+node_name        = "pve"
+vm_id            = 900
+hostname         = "ubuntu24-teste"
+ssh_public_keys  = ["ssh-ed25519 AAAA...sua-chave-publica... usuario@maquina"]

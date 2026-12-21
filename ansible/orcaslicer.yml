@@ -1,0 +1,4 @@
+# Uso: ansible-playbook orcaslicer.yml [-e app_versao=X] [-e app_estado=ausente] [-e app_config_modo=espelho]
+- hosts: desktops
+  vars_files: [ apps/orcaslicer.yml ]
+  roles: [ slicer_appimage ]

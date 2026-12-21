@@ -1,0 +1,2 @@
+# Exemplo. O BambuStudio.conf guarda o access_code da impressora: vai inteiro cifrado.
+#   ansible-vault encrypt --output dados/BambuStudio/config/BambuStudio.conf.vault ~/.config/BambuStudio/BambuStudio.conf

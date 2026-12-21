@@ -1,0 +1,3 @@
+# Exemplo. O arquivo real é a cópia do ~/.config/BambuStudio/BambuNetworkEngine.conf da sua máquina,
+# cifrada:  ansible-vault encrypt --output dados/BambuStudio/config/BambuNetworkEngine.conf.vault BambuNetworkEngine.conf
+# Nunca commite o .conf em texto puro.

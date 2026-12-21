@@ -1,0 +1,16 @@
+# Role genérico para programas distribuídos como AppImage pelo GitHub (OrcaSlicer, Bambu Studio...).
+# Cada programa = um arquivo em apps/<app>.yml. Dados do USUÁRIO (perfis, segredos) = dados/<app>/config/.
+app_versao: latest                # latest = mais nova do GitHub; ou fixa ("2.4.2") p/ travar/voltar
+app_estado: presente              # presente | ausente
+app_config_modo: semente          # semente = só copia se não houver config; espelho = força igual ao git
+app_manter_versoes: 2
+app_env: {}                       # variáveis de ambiente no atalho (ex.: GDK_BACKEND=x11)
+app_deps: [ libfuse2t64 ]
+app_segredos: []                  # arquivos de dados/<app>/config/<nome>.vault (ansible-vault) a descriptografar
+app_plugin: {}                    # {url, sha256, testa: arquivo que prova que está instalado}
+app_backup_excluir: [ system, ota, plugins, log, cache ]
+app_dir_apps: "{{ ansible_env.HOME }}/Apps"
+app_dir_config: "{{ ansible_env.HOME }}/.config/{{ app_config_nome }}"
+app_dados: "{{ playbook_dir }}/dados/{{ app_id }}/config"
+# Registro de pacotes genéricos do seu Forgejo/Gitea (onde fica o plugin de rede da Bambu). Troque pelo seu.
+pacotes_url: "https://git.exemplo.lan/api/packages/SEU_USUARIO/generic"
